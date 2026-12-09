@@ -24,12 +24,18 @@ export function SearchModal({ onPick, onClose }: Props) {
     }
     let cancelled = false;
     const timer = setTimeout(() => {
-      api.search(query.trim()).then((r) => {
-        if (!cancelled) {
-          setHits(r);
-          setActive(0);
-        }
-      });
+      api
+        .search(query.trim())
+        .then((r) => {
+          if (!cancelled) {
+            setHits(r);
+            setActive(0);
+          }
+        })
+        .catch(() => {
+          // 搜索失败（目录被移走等）不应该抛未捕获的 rejection
+          if (!cancelled) setHits([]);
+        });
     }, 120);
     return () => {
       cancelled = true;

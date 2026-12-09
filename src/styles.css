@@ -7,6 +7,9 @@
   --accent: #c8553d;
   --bullet: #b9b2a5;
   --hover: #f3eee6;
+  --warn-bg: #fdf3ea;
+  --warn-border: #efd6c1;
+  --warn-text: #8a4527;
   --font: "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif;
 }
 
@@ -201,6 +204,59 @@ body {
   margin: 80px auto;
   text-align: center;
   color: var(--muted);
+}
+
+/* ---------- 冲突条 ---------- */
+.conflict-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 10px 20px;
+  background: var(--warn-bg);
+  border-bottom: 1px solid var(--warn-border);
+  color: var(--warn-text);
+  font-size: 13px;
+}
+
+.conflict-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.conflict-text strong {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.conflict-text span {
+  color: var(--warn-text);
+  opacity: 0.8;
+  word-break: break-word;
+}
+
+.conflict-actions {
+  display: flex;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+
+.conflict-actions .btn {
+  padding: 6px 14px;
+  font-size: 13px;
+}
+
+.conflict-actions .btn.danger {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.conflict-actions .btn.danger:hover {
+  filter: brightness(1.06);
 }
 
 /* ---------- 状态栏 ---------- */
@@ -455,6 +511,26 @@ body {
   color: #b33a2a;
   font-size: 13px;
   margin-bottom: 8px;
+}
+
+.warning {
+  color: var(--warn-text);
+}
+
+/* 保存持续失败时的逃生口：放弃改动并关窗 */
+.link-btn {
+  margin-left: 12px;
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  color: var(--accent);
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.link-btn:hover {
+  filter: brightness(0.85);
 }
 
 /* ---------- 首次启动 ---------- */

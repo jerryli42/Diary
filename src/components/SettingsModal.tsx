@@ -5,9 +5,11 @@ interface Props {
   settings: Settings;
   onSave: (settings: Settings) => void;
   onClose: () => void;
+  /** 切换文件夹前调用；返回 false 表示当前改动没写成功，不允许切。 */
+  canChangeRoot?: () => Promise<boolean>;
 }
 
-export function SettingsModal({ settings, onSave, onClose }: Props) {
+export function SettingsModal({ settings, onSave, onClose, canChangeRoot }: Props) {
   const [root, setRoot] = useState(settings.root ?? "");
   const [template, setTemplate] = useState(settings.template);
   const [error, setError] = useState("");
@@ -16,6 +18,11 @@ export function SettingsModal({ settings, onSave, onClose }: Props) {
     try {
       let next = settings;
       if (root !== (settings.root ?? "")) {
+        // 先确保当前改动写回旧目录：setRoot 会立刻落盘，之后再保存就会写进新目录。
+        if (canChangeRoot && !(await canChangeRoot())) {
+          setError("还有未保存的改动或未解决的冲突，先处理再切换文件夹。");
+          return;
+        }
         next = await api.setRoot(root);
       }
       if (template !== settings.template) {

@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { api, type EditedBlock, type Settings } from "./api";
+import { useEffect, useState } from "react";
 import { shiftDays, todayKey } from "./dates";
-import { BlockEditor, type EditorBlock } from "./components/BlockEditor";
+import { useSession } from "./hooks/useSession";
+import { BlockEditor } from "./components/BlockEditor";
+import { ConflictBanner } from "./components/ConflictBanner";
 import { DateBar } from "./components/DateBar";
 import { CalendarPopover } from "./components/CalendarPopover";
 import { SearchModal } from "./components/SearchModal";
@@ -9,146 +10,46 @@ import { SettingsModal } from "./components/SettingsModal";
 
 type Overlay = "calendar" | "search" | "settings" | null;
 
-const SAVE_DELAY = 500;
-
 export default function App() {
-  const [settings, setSettings] = useState<Settings | null>(null);
-  const [date, setDate] = useState(todayKey());
-  const [blocks, setBlocks] = useState<EditorBlock[]>([]);
-  const [dates, setDates] = useState<Set<string>>(new Set());
+  const session = useSession();
+  const {
+    settings,
+    setSettings,
+    date,
+    setDate,
+    blocks,
+    setBlocks,
+    dates,
+    status,
+    errorMessage,
+    conflictMessage,
+    resolveConflict,
+    focusRequest,
+    clearFocusRequest,
+    refreshDates,
+    canChangeRoot,
+    discardAndClose,
+  } = session;
+
   const [overlay, setOverlay] = useState<Overlay>(null);
-  const [focusKey, setFocusKey] = useState<number | null>(null);
-  const [status, setStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
-  const [errorMsg, setErrorMsg] = useState("");
-
-  const saveTimer = useRef<number | null>(null);
-  const dirty = useRef(false);
-  const dateRef = useRef(date);
-  dateRef.current = date;
-  const blocksRef = useRef(blocks);
-  blocksRef.current = blocks;
-  const loadedMtime = useRef(0);
-
-  /* ---------- 初始化 ---------- */
-  useEffect(() => {
-    api.getSettings().then(setSettings);
-  }, []);
-
-  const refreshDates = useCallback(() => {
-    api.listEntries().then((list) => setDates(new Set(list.map((e) => e.date))));
-  }, []);
-
-  useEffect(() => {
-    if (settings?.root) refreshDates();
-  }, [settings?.root, refreshDates]);
-
-  /* ---------- 载入某天 ---------- */
-  const loadDate = useCallback(
-    async (key: string) => {
-      await flushSave();
-      const payload = await api.readEntry(key);
-      loadedMtime.current = payload.mtimeMs;
-      let next: EditorBlock[] = payload.entry.blocks.map((b, i) => ({
-        key: i,
-        origIndex: b.origIndex,
-        text: b.text,
-        softLines: b.softLines,
-        hasAttachments: b.hasAttachments,
-      }));
-      // 全新的一天：套用模板
-      if (next.length === 0 && payload.mtimeMs === 0 && settings?.template.trim()) {
-        next = settings.template
-          .split("\n")
-          .map((line) => line.trim())
-          .filter(Boolean)
-          .map((line, i) => ({
-            key: i,
-            text: line,
-            softLines: [],
-            hasAttachments: false,
-          }));
-      }
-      setBlocks(next);
-      dirty.current = false;
-      setStatus("idle");
-      setFocusKey(next.length ? next[next.length - 1].key : null);
-    },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [settings?.template]
-  );
-
-  useEffect(() => {
-    if (settings?.root) loadDate(date);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [settings?.root, date]);
-
-  /* ---------- 保存 ---------- */
-  const doSave = useCallback(async () => {
-    if (!dirty.current) return;
-    const payload: EditedBlock[] = blocksRef.current.map((b) => ({
-      origIndex: b.origIndex,
-      text: b.text,
-      softLines: b.softLines,
-    }));
-    // 全部为空且无原文时，不创建空文件
-    const isEmpty = payload.every((b) => b.text.trim() === "" && b.softLines.length === 0);
-    if (isEmpty && loadedMtime.current === 0) {
-      dirty.current = false;
-      return;
-    }
-    try {
-      setStatus("saving");
-      const mtime = await api.writeEntry(dateRef.current, payload);
-      loadedMtime.current = mtime;
-      dirty.current = false;
-      setStatus("saved");
-      refreshDates();
-    } catch (e) {
-      setStatus("error");
-      setErrorMsg(String(e));
-    }
-  }, [refreshDates]);
-
-  const flushSave = useCallback(async () => {
-    if (saveTimer.current !== null) {
-      window.clearTimeout(saveTimer.current);
-      saveTimer.current = null;
-    }
-    await doSave();
-  }, [doSave]);
-
-  const scheduleSave = useCallback(() => {
-    dirty.current = true;
-    setStatus("idle");
-    if (saveTimer.current !== null) window.clearTimeout(saveTimer.current);
-    saveTimer.current = window.setTimeout(() => {
-      saveTimer.current = null;
-      doSave();
-    }, SAVE_DELAY);
-  }, [doSave]);
-
-  /* ---------- 窗口失焦 / 关闭时保存 ---------- */
-  useEffect(() => {
-    const onBlur = () => flushSave();
-    window.addEventListener("blur", onBlur);
-    return () => window.removeEventListener("blur", onBlur);
-  }, [flushSave]);
 
   /* ---------- 键盘快捷键 ---------- */
   useEffect(() => {
-    const onKey = (e: React.KeyboardEvent | KeyboardEvent) => {
-      if ((e as KeyboardEvent).ctrlKey && (e as KeyboardEvent).key.toLowerCase() === "k") {
+    const onKey = (e: KeyboardEvent) => {
+      if (!e.ctrlKey) return;
+      const key = e.key.toLowerCase();
+      if (key === "k") {
         e.preventDefault();
         setOverlay("search");
       }
-      if ((e as KeyboardEvent).ctrlKey && (e as KeyboardEvent).key.toLowerCase() === "j") {
+      if (key === "j") {
         e.preventDefault();
         setDate(todayKey());
       }
     };
-    window.addEventListener("keydown", onKey as EventListener);
-    return () => window.removeEventListener("keydown", onKey as EventListener);
-  }, []);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [setDate]);
 
   if (!settings) return <div className="loading">加载中…</div>;
 
@@ -164,6 +65,7 @@ export default function App() {
         {overlay === "settings" && (
           <SettingsModal
             settings={settings}
+            canChangeRoot={canChangeRoot}
             onSave={(s) => setSettings(s)}
             onClose={() => setOverlay(null)}
           />
@@ -176,31 +78,44 @@ export default function App() {
     <div className="app">
       <DateBar
         date={date}
-        onPrev={() => setDate((d) => shiftDays(d, -1))}
-        onNext={() => setDate((d) => shiftDays(d, 1))}
+        onPrev={() => setDate(shiftDays(date, -1))}
+        onNext={() => setDate(shiftDays(date, 1))}
         onToday={() => setDate(todayKey())}
         onPickDate={() => setOverlay("calendar")}
         onSearch={() => setOverlay("search")}
         onSettings={() => setOverlay("settings")}
       />
 
+      {status === "conflict" && (
+        <ConflictBanner
+          message={conflictMessage}
+          onReload={() => resolveConflict("reload")}
+          onOverwrite={() => resolveConflict("overwrite")}
+        />
+      )}
+
       <main className="content">
         <BlockEditor
           blocks={blocks}
-          onChange={(next) => {
-            setBlocks(next);
-            scheduleSave();
-          }}
-          focusKey={focusKey}
-          onFocusHandled={() => setFocusKey(null)}
+          onChange={setBlocks}
+          focusRequest={focusRequest}
+          onFocusHandled={clearFocusRequest}
         />
       </main>
 
       <footer className="status-bar">
         {status === "saving" && "保存中…"}
         {status === "saved" && "已保存"}
-        {status === "error" && <span className="error">{errorMsg}</span>}
-        {status === "idle" && " "}
+        {status === "conflict" && <span className="warning">未保存：有冲突</span>}
+        {status === "error" && (
+          <span className="error">
+            {errorMessage}
+            <button className="link-btn" onClick={() => void discardAndClose()}>
+              放弃改动并关闭
+            </button>
+          </span>
+        )}
+        {status === "idle" && " "}
       </footer>
 
       {overlay === "calendar" && (
@@ -228,6 +143,7 @@ export default function App() {
       {overlay === "settings" && (
         <SettingsModal
           settings={settings}
+          canChangeRoot={canChangeRoot}
           onSave={(s) => {
             setSettings(s);
             refreshDates();
