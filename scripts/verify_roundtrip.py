@@ -17,7 +17,9 @@ def is_property_line(trimmed: str) -> bool:
     if idx <= 0:
         return False
     key = trimmed[:idx]
-    return all(c.isalnum() or c in "_-" for c in key)
+    # 与 entry.rs 的 is_ascii_alphanumeric 保持一致：非 ASCII 字母（如「备注」）
+    # 在 Rust 侧不算属性行，这里也必须一样，否则脚本会误报通过。
+    return all((c.isascii() and c.isalnum()) or c in "_-" for c in key)
 
 
 def is_soft_line(line: str) -> bool:

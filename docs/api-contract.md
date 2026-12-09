@@ -16,7 +16,7 @@
 | `conflict` | 写入时 `baseRev` 与磁盘当前 rev 不一致 | 显示冲突条，等用户选择 |
 | `no_root` | 尚未设置日记文件夹 | 回到欢迎页 |
 | `not_found` | 目标文件/目录不存在 | 提示 |
-| `invalid` | 参数非法（如日期格式、目录不是目录） | 提示 |
+| `invalid` | 参数非法（日期格式、目录不是目录），或块索引与磁盘文件不同步且 rev 一致 | 提示 |
 | `io` | 其他文件系统错误 | 提示 |
 
 ## 类型
@@ -56,10 +56,13 @@ SearchHit    = { date: string, text: string }
 
 ## write_entry 语义
 
-1. 读磁盘当前内容并计算 `cur_rev`。
+1. 读磁盘当前内容并计算 `cur_rev`，同时算出 `revMismatch = baseRev !== cur_rev && !force`。
 2. 用磁盘内容解析出 `Entry`，再用 `blocks` 渲染出新内容（保证附件行归属正确）。
+   若某个 `origIndex` 越界（前端块索引与磁盘不同步）：
+   - `revMismatch` 为真 → 返回 `conflict`（本地索引过期，用户仍可「重新加载」）；
+   - 否则 → 返回 `invalid`（这是前端 bug，`force` 也不能掩盖）。
 3. **若新内容与磁盘内容完全一致**：不写盘、不做快照，直接返回 `{ rev: cur_rev }`。
-4. **若 `baseRev !== cur_rev && !force`**：返回 `conflict`，不做任何写入。
+4. **若 `revMismatch`**：返回 `conflict`，不做任何写入。
 5. 否则：快照旧文件 → 原子写（唯一临时名 + rename）→ 返回新 `rev`。
 
 前端在 `conflict` 后只能二选一：重新加载（丢弃本地改动）或强制覆盖（`force=true`）。
