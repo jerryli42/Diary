@@ -1,0 +1,16 @@
+# 统一换行，避免 Windows 上把 CRLF 提交进仓库。
+# 本项目的核心约束是「文件字节不变」，源码本身也必须稳定。
+* text=auto eol=lf
+
+# Windows 批处理必须是 CRLF，否则 cmd 解析个别语法会出问题。
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# 二进制资源不要做换行/文本转换
+*.ico binary
+*.png binary
+*.jpg binary
+
+# 锁文件不参与 diff 展示，但仍然提交
+package-lock.json -diff
+src-tauri/Cargo.lock -diff

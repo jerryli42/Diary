@@ -1,0 +1,16 @@
+[build]
+# 构建产物放到 D 盘。
+# 原因：这台机器上的安全软件（联想电脑管家/火绒）会拦截从桌面目录启动的
+# 未签名 exe 去创建 WebView2 窗口，表现为
+#   Failed to setup app: ... WindowsError(0x8000FFFF)
+# 放在 D 盘或 %TEMP% 下可正常启动。
+target-dir = "D:\\diary-target"
+
+[source.crates-io]
+replace-with = 'rsproxy-sparse'
+
+[source.rsproxy-sparse]
+registry = "sparse+https://rsproxy.cn/index/"
+
+[net]
+git-fetch-with-cli = true

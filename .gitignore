@@ -1,0 +1,26 @@
+# ---------- Node / Vite ----------
+node_modules/
+dist/
+.vite/
+*.local
+
+# ---------- Rust / Tauri ----------
+# 构建产物默认在 D:\diary-target（见 src-tauri/.cargo/config.toml），
+# 这里兜底忽略万一在仓库内构建产生的目录。
+/target/
+src-tauri/target/
+# tauri-build 每次构建都会重新生成，不纳入版本控制
+src-tauri/gen/schemas/
+
+# ---------- 编辑器 / 系统 ----------
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
+*~
+
+# ---------- 日志 / 临时文件 ----------
+*.log
+*.tmp
