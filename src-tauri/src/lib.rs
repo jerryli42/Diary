@@ -1,5 +1,7 @@
 pub mod commands;
 pub mod entry;
+pub mod error;
+pub mod rev;
 pub mod settings;
 pub mod storage;
 
@@ -40,7 +42,6 @@ pub fn run() {
             commands::read_entry,
             commands::write_entry,
             commands::search_entries,
-            commands::entry_exists,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
