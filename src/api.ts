@@ -1,6 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 
-/* 类型与命令签名见 docs/api-contract.md。 */
+/* 类型与命令签名需与 src-tauri/src/commands.rs 保持一致。 */
 
 export interface BlockData {
   origIndex: number;

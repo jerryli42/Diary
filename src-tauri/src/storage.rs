@@ -165,7 +165,7 @@ pub fn read_entry(root: &Path, date: &str) -> Result<ReadResult, AppError> {
     }
 }
 
-/// 保存条目，返回新内容的 rev。语义见 docs/api-contract.md 的 `write_entry`。
+/// 保存条目，返回新内容的 rev。语义与 `commands::write_entry` 一致。
 ///
 /// 顺序固定为：读盘算 rev → 渲染新内容 → 内容无变化则直接返回 → 版本校验 →
 /// 快照旧文件 → 原子写。

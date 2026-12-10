@@ -10,7 +10,7 @@
 没有标签和 TODO，只有「打开就能写」。日记就是你自己的文件夹里的 Markdown 文件，
 随时能用任何编辑器打开，也能随时回 Logseq。
 
-![界面示意：顶栏日期、块编辑器、状态栏](docs/screenshot.png)
+![界面示意：顶栏日期、块编辑器、状态栏](assets/screenshot.png)
 
 ## 下载与安装
 
@@ -114,9 +114,8 @@ src-tauri/src/
   rev.rs / error.rs         版本令牌 / 统一错误类型
   settings.rs / commands.rs 设置持久化 / 7 个 Tauri 命令
 src-tauri/tests/            真实数据集成测试
-docs/api-contract.md        前后端唯一契约
-docs/adr/                   架构决策记录
 scripts/                    构建脚本与只读校验脚本
+assets/                     README 用的图片
 .github/workflows/          CI 与 Release
 ```
 
@@ -124,7 +123,9 @@ scripts/                    构建脚本与只读校验脚本
 
 ## 常见问题
 
-**SmartScreen 报「未知发布者」**：未签名应用都会这样，点「更多信息 → 仍要运行」。
+**SmartScreen 报「未知发布者」**：发布包目前**没有代码签名**（受信任的签名证书需要 CA 签发，
+个人项目走的是 [SignPath Foundation](https://signpath.org) 的申请流程）。点「更多信息 → 仍要运行」；
+校验完整性请用 Release 里的 `SHA256SUMS.txt`。
 
 **安全软件拦截 / 窗口起不来（`0x8000FFFF`）**：把安装目录（默认
 `%LOCALAPPDATA%\Programs\Diary`）或便携版 exe 加入信任区。这个错误是 WebView2 被拦，
@@ -138,5 +139,5 @@ scripts/                    构建脚本与只读校验脚本
 
 ## 协议
 
-[MIT](LICENSE)。本项目是从零重写（见 [ADR 0001](docs/adr/0001-rewrite-not-fork.md)），
-没有复制 Logseq（AGPL-3.0）的代码，因此不继承其协议。
+[MIT](LICENSE)。本项目是从零重写的独立实现，没有复制 Logseq（AGPL-3.0）的代码，
+因此不继承其协议。

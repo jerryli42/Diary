@@ -1,4 +1,4 @@
-//! Tauri 命令层：前端唯一能碰到的接口。命令名/参数/返回结构见 docs/api-contract.md。
+//! Tauri 命令层：前端唯一能碰到的接口。参数名与返回结构需与 src/api.ts 保持一致。
 
 use crate::entry::{self, Entry};
 use crate::error::AppError;

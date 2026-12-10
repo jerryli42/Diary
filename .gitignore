@@ -24,3 +24,10 @@ desktop.ini
 # ---------- 日志 / 临时文件 ----------
 *.log
 *.tmp
+
+# ---------- 开发文档与变更日志 ----------
+# 只在本地保留，不随仓库分发；GitHub 上只放项目本体（源码 / README / LICENSE / CI）。
+/开发说明.md
+/CHANGELOG.md
+/GLOSSARY.md
+/docs/

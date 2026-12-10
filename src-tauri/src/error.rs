@@ -1,4 +1,4 @@
-//! 统一的错误类型：前端只认 `code`，见 docs/api-contract.md。
+//! 统一的错误类型：前端只认 `code`（见 src/api.ts 的 `ApiError`）。
 
 use serde::Serialize;
 use std::fmt;
