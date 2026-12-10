@@ -15,6 +15,9 @@ jobs:
     env:
       # 见 ci.yml：覆盖作者本机的 target-dir
       CARGO_TARGET_DIR: ${{ github.workspace }}\target
+      # 有证书 secret 就签名，没有就产出未签名包（见 docs 说明）
+      CERT_B64: ${{ secrets.WINDOWS_CERT_PFX_BASE64 }}
+      CERT_PASS: ${{ secrets.WINDOWS_CERT_PFX_PASSWORD }}
     steps:
       - uses: actions/checkout@v4
 
@@ -29,8 +32,35 @@ jobs:
 
       - run: npm ci
 
-      - name: Build installer (NSIS)
-        run: npx tauri build --bundles nsis
+      - name: Prepare signing certificate
+        if: env.CERT_B64 != ''
+        shell: pwsh
+        run: |
+          $path = Join-Path $env:RUNNER_TEMP 'diary-sign.pfx'
+          [IO.File]::WriteAllBytes($path, [Convert]::FromBase64String($env:CERT_B64))
+          "DIARY_SIGN_PFX=$path" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "DIARY_SIGN_PFX_PASSWORD=$env:CERT_PASS" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "SIGNING_READY=true" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          Write-Host 'signing certificate ready'
+
+      - name: Build app
+        run: npx tauri build --no-bundle
+
+      # 先签 app exe，再打包：这样安装包里嵌的是已签名的 exe
+      - name: Sign app binary
+        if: env.SIGNING_READY == 'true'
+        shell: pwsh
+        run: ./scripts/sign-windows.ps1 "target/release/diary.exe"
+
+      - name: Bundle installer (NSIS)
+        run: npx tauri bundle --bundles nsis
+
+      - name: Sign installer
+        if: env.SIGNING_READY == 'true'
+        shell: pwsh
+        run: |
+          Get-ChildItem "target/release/bundle/nsis/*-setup.exe" |
+            ForEach-Object { ./scripts/sign-windows.ps1 $_.FullName }
 
       - name: Collect artifacts
         shell: pwsh
@@ -66,7 +96,16 @@ jobs:
 
           Get-ChildItem artifacts | Select-Object Name, Length | Format-Table -AutoSize
 
-      - uses: softprops/action-gh-release@v2
+      - name: Upload workflow artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: diary-windows-x64
+          path: artifacts/*
+          if-no-files-found: error
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
         with:
           files: artifacts/*
           generate_release_notes: true
