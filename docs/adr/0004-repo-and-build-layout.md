@@ -15,7 +15,8 @@
    - `.editorconfig`：全局 UTF-8 + LF + 2 空格；`*.rs` 4 空格；`*.md` 关闭
      `trim_trailing_whitespace`（Markdown 行尾两个空格是软换行）；`*.bat` 用 CRLF。
 2. **构建产物继续放 `D:\diary-target`**，由 `src-tauri/.cargo/config.toml` 的
-   `[build] target-dir` 指定，`日记.bat` 直接运行该目录下的 release exe。
+   `[build] target-dir` 指定；本机的快捷方式直接指向该目录下的 release exe。
+   CI 用 `CARGO_TARGET_DIR` 环境变量覆盖（见 ADR 0005）。
 3. **`crate-type = ["rlib"]`**，不用 cdylib。
 4. **`src-tauri/gen/schemas/` 不入库**。
 5. **真实数据集成测试用 `DIARY_REAL_DIR` 门控**，未设置时回退到作者本机路径，都不存在就跳过。
@@ -39,9 +40,9 @@
 仓库因此可以在任何机器、任何 CI 上跑 `cargo test` 而不需要私人数据。
 测试只把 `.md` 复制到临时目录操作，原始目录永远只读。
 
-**为什么可移植性是非目标。** 这是只给自己用的个人 app：不发布、不分发、不打包安装程序
-（`tauri.conf.json` 里 `bundle.active = false`）。为一个不存在的「别人」维护跨平台构建配置
-只会让本机这套确实能跑的绕行方案变得脆弱。
+**为什么可移植性是非目标。** 这是个人 app，本机这套绕行方案必须优先保证能用。
+但「不发布」这条已被 ADR 0005 推翻：项目现在有安装包与 Release，
+所以 `target-dir` 这类本机配置一律用环境变量在 CI 侧覆盖，而不是删掉。
 
 ## 后果
 
@@ -50,8 +51,9 @@
 - 仓库里的 `cargo test` 默认不验证真实数据（只有跳过提示）。要真验证，必须显式给
   `DIARY_REAL_DIR`，或在本机存在回退路径时自动生效。
 - 启动脚本必须叫 `日记.bat`，不能叫 `start.bat`——`start` 是 cmd 内建命令，
-  命名冲突后命令行敲 `start` 命中内建命令而不是脚本。
+  命名冲突后命令行敲 `start` 命中内建命令而不是脚本。（该脚本已在 ADR 0005 中删除，
+  这条经验仍适用于任何 Windows 启动脚本。）
 - `.bat` 文件必须以 CRLF 落盘（`.gitattributes` 已强制），脚本内部只用 ASCII，
   避免 cmd 代码页问题；中文只出现在 `.md` 文档里。
-- 换机器时需要改三处：`src-tauri/.cargo/config.toml` 的 `target-dir`、`日记.bat` 的 `APP=`、
-  `scripts/build.bat` 末尾打印的产物路径。
+- 换机器时需要改：`src-tauri/.cargo/config.toml` 的 `target-dir`，以及
+  `scripts/build.bat` / `scripts/dev.bat` 里的工具链环境变量。
