@@ -228,6 +228,18 @@ pub fn save_entry(
 }
 
 /// 把旧文件复制到 `app_data/backups/<date>/`，按文件名保留最近 20 份。
+/// 快照文件名的时间戳前缀：旧版本是毫秒（13 位），新版本是纳秒（20 位定宽）。
+///
+/// 两者混在同一目录时不能按字符串排序——`"0179679..." < "1796796..."`，
+/// 新快照会被当成最旧的删掉。必须解析成数字比较。
+fn snapshot_stamp(path: &Path) -> u128 {
+    path.file_stem()
+        .and_then(|s| s.to_str())
+        .and_then(|s| s.split('-').next())
+        .and_then(|s| s.parse::<u128>().ok())
+        .unwrap_or(0)
+}
+
 fn snapshot(app_data: &Path, src: &Path, date: &str, cur_rev: &str) -> Result<(), AppError> {
     let dir = app_data.join("backups").join(date);
     fs::create_dir_all(&dir)
@@ -244,8 +256,8 @@ fn snapshot(app_data: &Path, src: &Path, date: &str, cur_rev: &str) -> Result<()
         .filter_map(|r| r.ok().map(|x| x.path()))
         .filter(|p| p.is_file())
         .collect();
-    // 文件名前缀是定宽的纳秒时间戳，字典序即时间序
-    files.sort();
+    // 按时间戳数值排序（不能按字符串，见 snapshot_stamp）
+    files.sort_by_key(|p| snapshot_stamp(p));
     if files.len() > SNAPSHOT_KEEP {
         for old in &files[..files.len() - SNAPSHOT_KEEP] {
             let _ = fs::remove_file(old);
@@ -731,6 +743,39 @@ mod tests {
             .expect_err("rev 一致时越界就是前端 bug");
         assert_eq!(err2.code, "invalid");
         assert_eq!(fs::read_to_string(&path).unwrap(), shortened);
+    }
+
+    #[test]
+    fn pruning_keeps_new_snapshot_when_old_millisecond_names_exist() {
+        // 回归：旧版本快照名是 13 位毫秒（1796796731000.md），新版本是 20 位纳秒。
+        // 按字符串排序时新快照排在最前，会被当成「最旧」立刻删掉——等于没有快照。
+        let dir = TempDir::new("prune-mixed");
+        let date = "2026-09-17";
+        let path = dir.root().join("2026_09_17.md");
+        fs::write(&path, "- A").unwrap();
+
+        let bdir = dir.app_data().join("backups").join(date);
+        fs::create_dir_all(&bdir).unwrap();
+        for i in 0..20u64 {
+            fs::write(bdir.join(format!("{}.md", 1_796_796_731_000 + i)), "old").unwrap();
+        }
+
+        let cur_rev = read_entry(dir.root(), date).unwrap().rev;
+        save_entry(&dir.app_data(), dir.root(), date, &blocks(&["B"]), &cur_rev, false).unwrap();
+
+        let names: Vec<String> = fs::read_dir(&bdir)
+            .unwrap()
+            .map(|e| e.unwrap().file_name().to_string_lossy().to_string())
+            .collect();
+        assert_eq!(names.len(), 20, "应仍保留 20 份: {names:?}");
+        assert!(
+            names.iter().any(|n| n.len() == 20 + 1 + 8 + 3),
+            "新快照被误删: {names:?}"
+        );
+        assert!(
+            !names.iter().any(|n| n == "1796796731000.md"),
+            "最旧的一份应被删除: {names:?}"
+        );
     }
 
 }
