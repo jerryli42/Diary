@@ -1,0 +1,70 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    name: windows x64
+    runs-on: windows-latest
+    env:
+      # 见 ci.yml：覆盖作者本机的 target-dir
+      CARGO_TARGET_DIR: ${{ github.workspace }}\target
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - run: npm ci
+
+      - name: Build installer (NSIS)
+        run: npx tauri build --bundles nsis
+
+      - name: Collect artifacts
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ver = (Get-Content src-tauri/tauri.conf.json -Raw -Encoding utf8 | ConvertFrom-Json).version
+          Write-Host "version = $ver"
+
+          New-Item -ItemType Directory -Force dist, portable | Out-Null
+
+          # 便携版：单个 exe + LICENSE
+          $exe = Get-ChildItem "target/release/*.exe" |
+                 Where-Object { $_.Name -notlike '*setup*' } |
+                 Select-Object -First 1
+          if (-not $exe) { throw 'release exe not found' }
+          Copy-Item $exe.FullName "portable/Diary.exe"
+          Copy-Item LICENSE "portable/LICENSE.txt"
+          Compress-Archive -Path "portable/*" `
+                           -DestinationPath "dist/Diary_${ver}_windows-x64_portable.zip" -Force
+
+          # 安装包
+          $setup = Get-ChildItem "target/release/bundle/nsis/*-setup.exe" | Select-Object -First 1
+          if (-not $setup) { throw 'NSIS installer not found' }
+          Copy-Item $setup.FullName dist
+
+          # 校验和
+          Get-ChildItem dist -File | ForEach-Object {
+            '{0}  {1}' -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower(), $_.Name
+          } | Set-Content "dist/SHA256SUMS.txt" -Encoding ascii
+
+          Get-ChildItem dist | Select-Object Name, Length | Format-Table -AutoSize
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          generate_release_notes: true
+          fail_on_unmatched_files: true

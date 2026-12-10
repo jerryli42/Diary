@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    name: build & test (windows)
+    runs-on: windows-latest
+    env:
+      # 仓库里的 .cargo/config.toml 把 target-dir 指向作者本机的 D:\diary-target；
+      # 环境变量优先级更高，这里改回仓库内的 target/。
+      CARGO_TARGET_DIR: ${{ github.workspace }}\target
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check version consistency
+        shell: pwsh
+        run: |
+          $conf = (Get-Content src-tauri/tauri.conf.json -Raw -Encoding utf8 | ConvertFrom-Json).version
+          $pkg  = (Get-Content package.json -Raw -Encoding utf8 | ConvertFrom-Json).version
+          $cargo = (Select-String -Path src-tauri/Cargo.toml -Pattern '^version\s*=\s*"(.+)"' | Select-Object -First 1).Matches.Groups[1].Value
+          Write-Host "tauri=$conf package=$pkg cargo=$cargo"
+          if ($conf -ne $pkg -or $conf -ne $cargo) { throw "version mismatch" }
+
+      - name: Typecheck & build frontend
+        run: npm run build
+
+      - name: Rust tests
+        run: cargo test --manifest-path src-tauri/Cargo.toml
+
+      - name: Build app (no bundle)
+        run: npx tauri build --no-bundle
