@@ -38,8 +38,11 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $ver = (Get-Content src-tauri/tauri.conf.json -Raw -Encoding utf8 | ConvertFrom-Json).version
           Write-Host "version = $ver"
+          if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -ne "v$ver") {
+            throw "tag $env:GITHUB_REF_NAME does not match version v$ver"
+          }
 
-          New-Item -ItemType Directory -Force dist, portable | Out-Null
+          New-Item -ItemType Directory -Force artifacts, portable | Out-Null
 
           # 便携版：单个 exe + LICENSE
           $exe = Get-ChildItem "target/release/*.exe" |
@@ -49,22 +52,22 @@ jobs:
           Copy-Item $exe.FullName "portable/Diary.exe"
           Copy-Item LICENSE "portable/LICENSE.txt"
           Compress-Archive -Path "portable/*" `
-                           -DestinationPath "dist/Diary_${ver}_windows-x64_portable.zip" -Force
+                           -DestinationPath "artifacts/Diary_${ver}_windows-x64_portable.zip" -Force
 
           # 安装包
           $setup = Get-ChildItem "target/release/bundle/nsis/*-setup.exe" | Select-Object -First 1
           if (-not $setup) { throw 'NSIS installer not found' }
-          Copy-Item $setup.FullName dist
+          Copy-Item $setup.FullName artifacts
 
           # 校验和
-          Get-ChildItem dist -File | ForEach-Object {
+          Get-ChildItem artifacts -File | ForEach-Object {
             '{0}  {1}' -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower(), $_.Name
-          } | Set-Content "dist/SHA256SUMS.txt" -Encoding ascii
+          } | Set-Content "artifacts/SHA256SUMS.txt" -Encoding ascii
 
-          Get-ChildItem dist | Select-Object Name, Length | Format-Table -AutoSize
+          Get-ChildItem artifacts | Select-Object Name, Length | Format-Table -AutoSize
 
       - uses: softprops/action-gh-release@v2
         with:
-          files: dist/*
+          files: artifacts/*
           generate_release_notes: true
           fail_on_unmatched_files: true
