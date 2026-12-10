@@ -2,8 +2,8 @@
 
 > 极简桌面日记：一天一页，一行一条，纯 Markdown。
 
-[![CI](https://github.com/jerrylimath/diary/actions/workflows/ci.yml/badge.svg)](https://github.com/jerrylimath/diary/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/jerrylimath/diary?include_prereleases&sort=semver)](https://github.com/jerrylimath/diary/releases)
+[![CI](https://github.com/jerryli42/Diary/actions/workflows/ci.yml/badge.svg)](https://github.com/jerryli42/Diary/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/jerryli42/Diary?include_prereleases&sort=semver)](https://github.com/jerryli42/Diary/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 把 [Logseq](https://logseq.com) 里「日记」那一小块单独抽出来做成的桌面 app：没有双链、没有大纲折叠、
@@ -14,7 +14,7 @@
 
 ## 下载与安装
 
-到 [Releases](https://github.com/jerrylimath/diary/releases) 下载：
+到 [Releases](https://github.com/jerryli42/Diary/releases) 下载：
 
 | 文件 | 说明 |
 |---|---|

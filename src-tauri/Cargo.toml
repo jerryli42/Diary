@@ -3,7 +3,7 @@ name = "diary"
 version = "0.1.0"
 description = "Minimal desktop journal: one page a day, one line per block, plain Markdown"
 license = "MIT"
-repository = "https://github.com/jerrylimath/diary"
+repository = "https://github.com/jerryli42/Diary"
 readme = "../README.md"
 edition = "2021"
 
