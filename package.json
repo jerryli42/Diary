@@ -7,7 +7,9 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "tauri:dev": "tauri dev",
+    "tauri:bundle": "tauri build"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.9.0",
@@ -21,5 +23,7 @@
     "@vitejs/plugin-react": "^4.3.4",
     "typescript": "^5.7.2",
     "vite": "^6.0.5"
-  }
+  },
+  "license": "MIT",
+  "description": "Minimal desktop journal: one page a day, one line per block, plain Markdown."
 }

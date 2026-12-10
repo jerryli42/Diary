@@ -1,7 +1,10 @@
 [package]
 name = "diary"
 version = "0.1.0"
-description = "A minimal journal app"
+description = "Minimal desktop journal: one page a day, one line per block, plain Markdown"
+license = "MIT"
+repository = "https://github.com/jerrylimath/diary"
+readme = "../README.md"
 edition = "2021"
 
 [lib]

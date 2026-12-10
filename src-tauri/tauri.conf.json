@@ -26,8 +26,26 @@
     }
   },
   "bundle": {
-    "active": false,
-    "targets": "all",
-    "icon": []
+    "active": true,
+    "targets": ["nsis"],
+    "icon": [
+      "icons/32x32.png",
+      "icons/64x64.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.ico"
+    ],
+    "publisher": "Jerry Li",
+    "copyright": "Copyright © 2026 Jerry Li",
+    "category": "Productivity",
+    "shortDescription": "极简日记：一天一页，一行一条，纯 Markdown",
+    "longDescription": "把 Logseq 的日记体验抽出来的极简桌面日记应用。一天一页、一行一条、纯 Markdown，直接读写你自己的文件夹；除你亲手编辑的那一条，文件其余字节保存后不变。",
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "languages": ["SimpChinese", "English"],
+        "displayLanguageSelector": false
+      }
+    }
   }
 }
